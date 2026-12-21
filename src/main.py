@@ -19,6 +19,7 @@ def input_validation() -> argparse.Namespace:
     )
     return parser.parse_args()
 
+# this has to change it has nothing to do with the updates in grammar and automata
 def json_loader(arg: str) -> list[dict[str, Any]]:
     with open(arg) as f:
         return json.load(f)
