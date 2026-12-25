@@ -1,7 +1,13 @@
 import sys
 import argparse
 import json
+
+from llm_sdk import Small_LLM_Model
+from engine import Parser
+from generation import JSONRuleGenerator
 from typing import Any
+
+from model import Model
 
 def input_validation() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
@@ -33,6 +39,12 @@ def main() -> None:
         prompts = json_loader(args.input)
         llm = Small_LLM_Model()
         caller = Model(llm, functions, prompts)
+        JSONRuleGenerator().generate(args.functions_definition, "data/rules/generated_rules.txt")
+        parser = Parser("data/rules/generated_rules.txt")
+        rule_dict = parser.parse_grammar()
+        print("Parsed grammar rules:")
+        for rule_name, rule in rule_dict.items():
+            print(f"  {rule_name}: {rule}")
     except Exception as e:
         print(e)
         exit(1)
