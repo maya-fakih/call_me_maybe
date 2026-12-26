@@ -103,3 +103,33 @@ class PDA:
             )
 
         raise ValueError("Unsupported character rule")
+
+    def _consume_char(
+        self, stacks: list[list[object]], char: str
+    ) -> list[list[object]]:
+        """Consume a character and retain compatible grammar paths."""
+        successors = []
+
+        if len(char) != 1:
+            return successors
+
+        for stack in self._resolve(stacks):
+            if not stack:
+                continue
+
+            node = stack[-1]
+            remaining = stack[:-1]
+
+            # Character-level rules consume exactly one character.
+            if isinstance(node, Exclusion) or node == "ANYCHAR":
+                if self._matches_char(node, char):
+                    successors.append(remaining)
+
+            # Preserve the unconsumed characters of literal strings.
+            elif isinstance(node, str) and node.startswith(char):
+                suffix = node[1:]
+                successors.append(
+                    remaining + list(reversed(suffix))
+                )
+
+        return successors
