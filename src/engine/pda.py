@@ -46,3 +46,30 @@ class PDA:
             return [remaining]
 
         return [stack]
+
+    def _resolve(self, stacks: list[list[object]]) -> list[list[object]]:
+        """Expand stacks till their top nodes are small enough to be matched"""
+        pending = list(stacks)
+        resolved = []
+        # to track duplicate stacks and avoiding infinite grammar loops
+        seen = set()
+        while pending:
+            stack = pending.pop()
+            # to avoid exploring identical states, like A -> B -> A, we can use a set to track visited stacks
+            # repr is a representation of the stack as a string so we can add it to a set and check dups
+            key = repr(stack)
+            if key in seen:
+                continue
+            seen.add(key)
+
+            if not stack:
+                resolved.append(stack)
+                continue
+            node = stack[-1]
+            if isinstance(node, Exclusion):
+                resolved.append(stack)
+            elif isinstance(node, str) and node:
+                resolved.append(stack)
+            else:
+                pending.extend(self._expand(stack))
+        return resolved
