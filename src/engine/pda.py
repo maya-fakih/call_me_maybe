@@ -1,3 +1,5 @@
+from numpy import char
+
 from engine.rule import Reference
 from engine.rule.alternation import Alternation
 from engine.rule.sequence import Sequence
@@ -73,3 +75,31 @@ class PDA:
             else:
                 pending.extend(self._expand(stack))
         return resolved
+
+    def _matches_char(self, node: object, char: str) -> bool:
+        """Check whether a character satisfies a character rule."""
+        if len(char) != 1:
+            return False
+
+        if isinstance(node, str):
+            return node == "ANYCHAR" or node == char
+
+        elif isinstance(node, Reference):
+            return self._matches_char(
+                self.rules[node.rule_name], char
+            )
+
+        # recursively check the options in an alternation
+        elif isinstance(node, Alternation):
+            return any(
+                self._matches_char(option, char)
+                for option in node.options
+            )
+        # recursively check the items in the base, and verify it is not in exclusion
+        elif isinstance(node, Exclusion):
+            return self._matches_char(node.base, char) and not any(
+                self._matches_char(item, char)
+                for item in node.excluded
+            )
+
+        raise ValueError("Unsupported character rule")
