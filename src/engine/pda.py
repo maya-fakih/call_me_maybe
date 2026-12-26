@@ -22,21 +22,24 @@ class PDA:
         if isinstance(node, Reference):
             return [remaining + [self.rules[node.rule_name]]]
 
+        elif isinstance(node, Sequence):
+            return [remaining + list(reversed(node.items))]
+
         elif isinstance(node, Alternation):
-            possible_stacks = []
-            for option in node.options:
-                possible_stacks.append(remaining + [option])
-            return possible_stacks
+            return [remaining + [option] for option in node.options]
 
         elif isinstance(node, Repetition):
             possible_stacks = []
+
             if node.min_count == 0:
                 possible_stacks.append(remaining)
+
             if node.max_count is None or node.max_count > 0:
                 new_min = max(0, node.min_count - 1)
                 new_max = (None if node.max_count is None else node.max_count - 1)
-            repetition = Repetition(node.item, new_min, new_max)
-            possible_stacks.append(remaining + [repetition, node.item])
+                repetition = Repetition(node.item, new_min, new_max)
+                possible_stacks.append(remaining + [repetition, node.item])
+
             return possible_stacks
 
         elif isinstance(node, str) and node == "":
