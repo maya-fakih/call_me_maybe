@@ -9,6 +9,7 @@ from typing import Any
 
 from model import Model
 
+
 def input_validation() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -25,10 +26,16 @@ def input_validation() -> argparse.Namespace:
     )
     return parser.parse_args()
 
-# this has to change it has nothing to do with the updates in grammar and automata
+
+# this has to change it has nothing to do with the updates in grammar and
+automata
+
+
 def json_loader(arg: str) -> list[dict[str, Any]]:
     with open(arg) as f:
+
         return json.load(f)
+
 
 def main() -> None:
     args: argparse.Namespace = input_validation()
@@ -39,7 +46,8 @@ def main() -> None:
         prompts = json_loader(args.input)
         llm = Small_LLM_Model()
         caller = Model(llm, functions, prompts)
-        JSONRuleGenerator().generate(args.functions_definition, "data/rules/generated_rules.txt")
+        JSONRuleGenerator().generate(args.functions_definition,
+                          "data/rules/generated_rules.txt")
         parser = Parser("data/rules/generated_rules.txt")
         rule_dict = parser.parse_grammar()
         print("Parsed grammar rules:")

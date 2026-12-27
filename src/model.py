@@ -17,7 +17,8 @@ class Model:
             function to answer a user prompt. You should provide the function
             and the parameters but not a solution in json format. Your main job
             is to focus on finding the best fit function for the prompt.
-            The expected output format is a json object with name (name of function to use)
+            The expected output format is a json object with name (name of
+            function to use)
             , and parameters (parameters to call the function with).
             Example:
             [
@@ -31,8 +32,10 @@ class Model:
             "name": "fn_reverse_string",
             "parameters": {"s": "hello"}
             }
-            Your main goal is to guess the best fit fuction to the prompt while taking
-            into consideration the parameter type it expects matches best with the given
+            Your main goal is to guess the best fit fuction to the prompt
+            while taking
+            into consideration the parameter type it expects matches best with
+            the given
             variables in the prompt.
         """
 

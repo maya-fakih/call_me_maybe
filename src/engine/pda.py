@@ -1,4 +1,5 @@
 from numpy import char
+from sympy import use
 
 from engine.rule import Reference
 from engine.rule.alternation import Alternation
@@ -38,7 +39,9 @@ class PDA:
 
             if node.max_count is None or node.max_count > 0:
                 new_min = max(0, node.min_count - 1)
-                new_max = (None if node.max_count is None else node.max_count - 1)
+                new_max = (
+                    (None if node.max_count is None else node.max_count - 1)
+                )
                 repetition = Repetition(node.item, new_min, new_max)
                 possible_stacks.append(remaining + [repetition, node.item])
 
@@ -57,7 +60,8 @@ class PDA:
         seen = set()
         while pending:
             stack = pending.pop()
-            # to avoid exploring identical states, like A -> B -> A, we can use a set to track visited stacks
+            # to avoid exploring identical states, like A -> B -> A, we can
+            # use a set to track visited stacks
             # repr is a representation of the stack as a string so we can add it to a set and check dups
             key = repr(stack)
             if key in seen:
@@ -104,9 +108,7 @@ class PDA:
 
         raise ValueError("Unsupported character rule")
 
-    def _consume_char(
-        self, stacks: list[list[object]], char: str
-    ) -> list[list[object]]:
+    def _consume_char(self, stacks: list[list[object]], char: str) -> list[list[object]]:
         """Consume a character and retain compatible grammar paths."""
         successors = []
 

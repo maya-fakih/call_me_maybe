@@ -10,12 +10,14 @@ TYPE_CHECKS: dict[AllowedType, type | tuple[type, ...]] = {
 
 
 class OutputSchema(pydantic.BaseModel):
-    """Shape of one generated answer: real argument values (not type labels)."""
+    """Shape of one generated answer: real argument values (not type \
+    labels)."""
     name: str
     parameters: dict[str, bool | int | float | str]
 
     def matches(self, fd: FunctionDefinition) -> bool:
-        """Does this answer's name + each parameter's actual value type agree with function definition?"""
+        """Does this answer's name + each parameter's actual value \
+        type agree with function definition?"""
         if self.name != fd.name or set(self.parameters) != set(fd.parameters):
             return False
         return all(

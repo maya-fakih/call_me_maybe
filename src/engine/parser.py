@@ -1,12 +1,14 @@
 from engine.rule import Sequence, Alternation, Reference, Repetition, Exclusion
 
+
 class Parser:
     def __init__(self, text_file: str):
         try:
             with open(text_file, "r", encoding="utf-8") as f:
                 self.text = f.read()
         except OSError as e:
-            raise RuntimeError(f"Failed to open grammar file {text_file!r}: {e}")
+            raise RuntimeError(f"Failed to open grammar file {text_file!r}:
+            {e}")
         self.pos = 0
 
     def peek(self) -> str | None:
