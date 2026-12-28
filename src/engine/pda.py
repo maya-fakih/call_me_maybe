@@ -141,3 +141,15 @@ class PDA:
                 )
 
         return successors
+
+    def _simulate_token(self, token: str) -> list[list[object]]:
+        """Simulate token consumption without modifying the PDA state"""
+        stacks = self.stacks
+        # for each token we shall check it against consume char
+        # consume char is being sent stacks which is a local copy,
+        # we update it when calling consume char
+        for c in token:
+            stacks = self._consume_char(stacks, c)
+            if not stacks:
+                return []
+        return stacks
