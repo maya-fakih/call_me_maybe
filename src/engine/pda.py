@@ -153,3 +153,11 @@ class PDA:
             if not stacks:
                 return []
         return stacks
+
+    # when to stop generating? 
+    def is_complete(self) -> bool:
+        """"check that at least one grammar path is complete"""
+        # this isnt an indication of fully generated files
+        # it only shows that we have one path that is complete based on grammar
+        return any(not stack for stack in self._resolve(self.stacks))
+    
