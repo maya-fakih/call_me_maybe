@@ -6,6 +6,7 @@ from engine.rule.alternation import Alternation
 from engine.rule.sequence import Sequence
 from engine.rule.repetition import Repetition
 from engine.rule.exclusion import Exclusion
+from engine.rule.wildcard import WildCard
 
 
 class PDA:
@@ -76,6 +77,8 @@ class PDA:
                 resolved.append(stack)
             elif isinstance(node, str) and node:
                 resolved.append(stack)
+            elif isinstance(node, WildCard):
+                resolved.append(stack)
             else:
                 pending.extend(self._expand(stack))
         return resolved
@@ -86,7 +89,10 @@ class PDA:
             return False
 
         if isinstance(node, str):
-            return node == "ANYCHAR" or node == char
+            return node == char
+
+        if isinstance(node, WildCard):
+            return True
 
         elif isinstance(node, Reference):
             return self._matches_char(
@@ -123,7 +129,7 @@ class PDA:
             remaining = stack[:-1]
 
             # Character-level rules consume exactly one character.
-            if isinstance(node, Exclusion) or node == "ANYCHAR":
+            if isinstance(node, Exclusion) or isinstance(node, WildCard):
                 if self._matches_char(node, char):
                     successors.append(remaining)
 

@@ -1,4 +1,4 @@
-from engine.rule import Sequence, Alternation, Reference, Repetition, Exclusion
+from engine.rule import WildCard, Sequence, Alternation, Reference, Repetition, Exclusion
 
 
 class Parser:
@@ -7,8 +7,8 @@ class Parser:
             with open(text_file, "r", encoding="utf-8") as f:
                 self.text = f.read()
         except OSError as e:
-            raise RuntimeError(f"Failed to open grammar file {text_file!r}:
-            {e}")
+            s = "Failed to open grammar file"
+            raise RuntimeError(f"{s} {text_file!r}:{e}")
         self.pos = 0
 
     def peek(self) -> str | None:
@@ -140,7 +140,7 @@ class Parser:
             raise SyntaxError(f"Unexpected character {self.peek()!r} at position {self.pos}")
         word = self.text[start:self.pos]
         if word == "ANYCHAR":
-            return "ANYCHAR"
+            return WildCard()
         return Reference(word)
 
     def skip_junk(self) -> None:
