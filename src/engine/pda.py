@@ -1,5 +1,7 @@
 from numpy import char
 from sympy import use
+import random
+import string
 
 from engine.rule import Reference
 from engine.rule.alternation import Alternation
