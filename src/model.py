@@ -3,7 +3,6 @@ import json
 from typing import Any
 from llm_sdk import Small_LLM_Model
 from engine.pda import PDA
-from heapq import nlargest
 
 
 class Model:
@@ -18,6 +17,7 @@ class Model:
         self.model = model
         self.functions = functions
         self.rules = rules
+        self.forced_char_count = 0
 
         self.system_prompt = """
         You are a helpful AI model that should predict the best
@@ -88,6 +88,23 @@ class Model:
         input_ids = self.model.encode(full_prompt)[0].tolist()
         generated_text = ""
 
+        while not pda.is_complete():
+            logits = self.model.get_logits_from_input_ids(input_ids)
+            masked_logits = self._mask_logits(logits, pda)
+            token_id = self._select_token(masked_logits)
+
+            if token_id is None:
+                token = pda.force_char()
+                self.forced_char_count +=1
+                input_ids.extend(self.model.encode(token)[0].tolist())
+            else:
+                token = self.model.decode([token_id])
+                input_ids.append(token_id)
+
+            pda.stacks = pda._simulate_token(token)
+            generated_text += token
+        return json.loads(generated_text)
+
     def _mask_logits(self, logits: list[float], pda: PDA) -> list[float]:
         """mask tokens that violate the current grammar state"""
         masked_logits = logits.copy()
@@ -107,6 +124,5 @@ class Model:
         )
 
         if masked_logits[token_id] == float("-inf"):
-            e = "No gramatically valid token found"
-            raise RuntimeError({e})
+            return None
         return token_id
