@@ -160,4 +160,26 @@ class PDA:
         # this isnt an indication of fully generated files
         # it only shows that we have one path that is complete based on grammar
         return any(not stack for stack in self._resolve(self.stacks))
-    
+
+    def force_char(self) -> str:
+        """Select an admissible character from the current grammar state."""
+        resolved = self._resolve(self.stacks)
+
+        for stack in resolved:
+            if not stack:
+                continue
+
+            node = stack[-1]
+
+            if isinstance(node, str):
+                return node[0]
+
+            if isinstance(node, (Exclusion, WildCard)):
+                candidates = list(string.printable)
+                random.shuffle(candidates)
+
+                for char in candidates:
+                    if self._matches_char(node, char):
+                        return char
+
+        raise RuntimeError("No admissible character found")
