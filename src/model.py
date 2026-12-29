@@ -98,3 +98,15 @@ class Model:
                 masked_logits[token_id] = float("-inf")
 
         return masked_logits
+
+    def _select_token(self, masked_logits: list[float]) -> int:
+        """select the highest ranking addmissible token"""
+        token_id = max(
+            range(len(masked_logits)),
+            key = lambda i: masked_logits[i]
+        )
+
+        if masked_logits[token_id] == float("-inf"):
+            e = "No gramatically valid token found"
+            raise RuntimeError({e})
+        return token_id
