@@ -3,6 +3,7 @@ import json
 from typing import Any
 from llm_sdk import Small_LLM_Model
 from engine.pda import PDA
+from heapq import nlargest
 
 
 class Model:
@@ -86,3 +87,14 @@ class Model:
 
         input_ids = self.model.encode(full_prompt)[0].tolist()
         generated_text = ""
+
+    def _mask_logits(self, logits: list[float], pda: PDA) -> list[float]:
+        """mask tokens that violate the current grammar state"""
+        masked_logits = logits.copy()
+        for token_id in range(len(logits)):
+            token = self.model.decode([token_id])
+
+            if not token or not pda._simulate_token(token):
+                masked_logits[token_id] = float("-inf")
+
+        return masked_logits
