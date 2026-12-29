@@ -53,4 +53,36 @@ class Model:
         Return exactly one JSON object without additional text.
         """
 
-    
+    def generate_json(self, prompts: list[dict[str, Any]], output_file: str) -> None:
+        """Generate function calls and save them in a json file"""
+        results = []
+
+        for item in prompts:
+            prompt = item['prompt']
+            response = self.generate_responce(prompt)
+            results.append(
+                {
+                    "prompt": prompt,
+                    **response
+                }
+            )
+        with open(output_file, 'w', encoding="utf-8") as out:
+            # json.dump writes to a file whereas json.dumps returns a string
+            json.dump(results, out, indent=4, ensure_ascii=False)
+
+    def generate_response(self, prompt: str) -> dict[str, Any]:
+        """generate one grammar constrained function call"""
+        # here we know that my grammar literally starts with call as root for expansion
+        # that is why we sent it call it is project specific not a variable that works always
+        pda = PDA(self.rules, "call")
+        full_prompt=(
+            self.system_prompt
+            +"\nAvailable functions:\n"
+            +json.dumps(self.functions, indent=2)
+            +"\nUser:"
+            +prompt
+            +"\nOutput:\n"
+        )
+
+        input_ids = self.mode.encode(full_prompt)[0].tolist()
+        generated_text = ""
