@@ -59,7 +59,7 @@ class Model:
 
         for item in prompts:
             prompt = item['prompt']
-            response = self.generate_responce(prompt)
+            response = self.generate_response(prompt)
             results.append(
                 {
                     "prompt": prompt,
@@ -84,5 +84,5 @@ class Model:
             +"\nOutput:\n"
         )
 
-        input_ids = self.mode.encode(full_prompt)[0].tolist()
+        input_ids = self.model.encode(full_prompt)[0].tolist()
         generated_text = ""
