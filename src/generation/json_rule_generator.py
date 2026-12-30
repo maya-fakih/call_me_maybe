@@ -3,7 +3,7 @@ import json
 from pydantic import TypeAdapter
 from generation.rule_generator import RuleGenerator
 from generation.input_format import FunctionDefinition
-
+from debug import log
 
 class JSONRuleGenerator(RuleGenerator):
     """Generate JSON grammar rules from function definitions."""
@@ -33,6 +33,7 @@ class JSONRuleGenerator(RuleGenerator):
         rules.append(self._build_root_rule(functions))
         with open(output_path, "w") as f:
             f.write("\n".join(rules) + "\n")
+        log("generated rules from json")
 
     def _build_params_rule(self, fn: FunctionDefinition) -> str:
         """Build a grammar rule for a function's parameter object."""
@@ -41,10 +42,12 @@ class JSONRuleGenerator(RuleGenerator):
             rule = self.TYPE_TO_RULE[spec["type"]]
             members.append(f'"\\"{name}\\"" WS ":" WS {rule}')
         body = ' WS "," WS '.join(members)
+        log("generated all param rules")
         return f'params_{fn.name} := "{{" WS {body} WS "}}"'
 
     def _build_call_rule(self, fn: FunctionDefinition) -> str:
         """Build a grammar rule for a complete function call."""
+        log(f"built call log of name: {fn.name}")
         return (
             f'call_{fn.name} := "{{" WS '
             f'"\\"name\\"" WS ":" WS "\\"{fn.name}\\"" WS "," WS '

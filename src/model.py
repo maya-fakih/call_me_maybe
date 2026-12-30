@@ -3,6 +3,7 @@ import json
 from typing import Any
 from llm_sdk import Small_LLM_Model
 from engine.pda import PDA
+from debug import log
 
 
 class Model:
@@ -69,6 +70,7 @@ class Model:
             )
         with open(output_file, 'w', encoding="utf-8") as out:
             # json.dump writes to a file whereas json.dumps returns a string
+            log("we are done generated the whole json and dumped it")
             json.dump(results, out, indent=4, ensure_ascii=False)
 
     def generate_response(self, prompt: str) -> dict[str, Any]:
