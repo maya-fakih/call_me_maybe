@@ -4,6 +4,7 @@ from typing import Any
 from llm_sdk import Small_LLM_Model
 from engine.pda import PDA
 from debug import log
+from engine.prefix_tree import PrefixTree, PrefixNode
 
 
 class Model:
@@ -19,6 +20,8 @@ class Model:
         self.functions = functions
         self.rules = rules
         self.forced_char_count = 0
+        self.prefix_tree = PrefixTree()
+        vocab_size = 0
 
         self.system_prompt = """
         You are a helpful AI model that should predict the best
@@ -54,6 +57,15 @@ class Model:
         Only select functions from the available function definitions.
         Return exactly one JSON object without additional text.
         """
+
+    def _build_prefix_tree(self, vocab_size: int) -> None:
+        """Build the prefix tree from the model vocabulary"""
+        tree = self.prefix_tree
+        for token_id in range(vocab_size):
+            token = self.model.decode([token_id])
+            tree.insert(token, token_id)
+        self.prefix_tree = tree
+        self.vocab_size = vocab_size
 
     def generate_json(self, prompts: list[dict[str, Any]], output_file: str) -> None:
         """Generate function calls and save them in a json file"""
@@ -105,17 +117,34 @@ class Model:
 
             pda.stacks = pda._simulate_token(token)
             generated_text += token
+            log(f"generated token: {token!r}")
         return json.loads(generated_text)
 
     def _mask_logits(self, logits: list[float], pda: PDA) -> list[float]:
         """mask tokens that violate the current grammar state"""
-        masked_logits = logits.copy()
-        for token_id in range(len(logits)):
-            token = self.model.decode([token_id])
+        if self.prefix_tree is None:
+            self._build_prefix_tree(len(logits))
 
-            if not token or not pda._simulate_token(token):
-                masked_logits[token_id] = float("-inf")
+        assert self.prefix_tree is not None
+        masked_logits = [float("-inf")] * len(logits)
+        pending = [(self.prefix_tree.root, pda.stacks, None)]
 
+        while pending:
+            node, stacks, resolved = pending.pop()
+            for token_id in node.token_ids:
+                masked_logits[token_id] = logits[token_id]
+
+            if not node.children:
+                continue
+
+            if resolved is None:
+                resolved = pda._resolve(stacks)
+
+            for char, child in node.children.items():
+                successors = pda._consume_resolved(resolved, char)
+                if successors:
+                    next = resolved if successors == stacks else None
+                    pending.append((child, successors, next))
         return masked_logits
 
     def _select_token(self, masked_logits: list[float]) -> int:

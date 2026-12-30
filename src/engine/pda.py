@@ -123,7 +123,7 @@ class PDA:
         if len(char) != 1:
             return successors
 
-        for stack in self._resolve(stacks):
+        for stack in stacks:
             if not stack:
                 continue
 
@@ -151,7 +151,7 @@ class PDA:
         # consume char is being sent stacks which is a local copy,
         # we update it when calling consume char
         for c in token:
-            stacks = self._consume_char(stacks, c)
+            stacks = self._consume_char(self._resolve(stacks), c)
             if not stacks:
                 return []
         return stacks
