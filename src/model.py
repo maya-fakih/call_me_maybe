@@ -20,8 +20,7 @@ class Model:
         self.functions = functions
         self.rules = rules
         self.forced_char_count = 0
-        self.prefix_tree = PrefixTree()
-        vocab_size = 0
+        self.prefix_tree: PrefixTree | None = None
 
         self.system_prompt = """
         You are a helpful AI model that should predict the best
@@ -60,12 +59,11 @@ class Model:
 
     def _build_prefix_tree(self, vocab_size: int) -> None:
         """Build the prefix tree from the model vocabulary"""
-        tree = self.prefix_tree
+        tree = PrefixTree()
         for token_id in range(vocab_size):
             token = self.model.decode([token_id])
             tree.insert(token, token_id)
         self.prefix_tree = tree
-        self.vocab_size = vocab_size
 
     def generate_json(self, prompts: list[dict[str, Any]], output_file: str) -> None:
         """Generate function calls and save them in a json file"""
@@ -141,7 +139,7 @@ class Model:
                 resolved = pda._resolve(stacks)
 
             for char, child in node.children.items():
-                successors = pda._consume_resolved(resolved, char)
+                successors = pda._consume_char(resolved, char)
                 if successors:
                     next = resolved if successors == stacks else None
                     pending.append((child, successors, next))
