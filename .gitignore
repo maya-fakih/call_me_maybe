@@ -6,3 +6,4 @@ data/output/
 llm_sdk.zip
 .env
 *.egg-info/
+./data/rules/generated_rules.txt
