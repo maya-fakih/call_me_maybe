@@ -5,7 +5,7 @@ from llm_sdk import Small_LLM_Model
 from engine.pda import PDA
 from debug import log
 from engine.prefix_tree import PrefixTree, PrefixNode
-
+from time import perf_counter
 
 class Model:
     """Generate grammar-constrained function calls."""
@@ -101,8 +101,19 @@ class Model:
         generated_text = ""
 
         while not pda.is_complete():
+            start = perf_counter()
             logits = self.model.get_logits_from_input_ids(input_ids)
+            inference_time = perf_counter() - start
+
+            start = perf_counter()
             masked_logits = self._mask_logits(logits, pda)
+            masking_time = perf_counter() - start
+
+            print(
+                f"Inference: {inference_time:.3f}s | "
+                f"Masking: {masking_time:.3f}s",
+                flush=True
+            )
             token_id = self._select_token(masked_logits)
 
             if token_id is None:

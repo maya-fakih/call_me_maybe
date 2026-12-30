@@ -11,7 +11,7 @@ class JSONRuleGenerator(RuleGenerator):
     TYPE_TO_RULE = {
         "string": "string",
         "integer": "integer",
-        "number": "(integer | float)",
+        "number": "float",
         "boolean": "boolean",
     }
 
