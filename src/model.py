@@ -125,11 +125,13 @@ class Model:
         if "regex" in function["parameters"]:
             instructions += (
                 "Preserve the source string and replacement exactly. "
-                "Generate the simplest valid Python regex matching "
-                "the requested pattern. "
+                "For literal text matching, match the requested literal text. "
+                "For character categories, match every requested character. "
+                "Use the simplest correct Python regular expression. "
                 "Avoid unnecessary wildcards and repeated expressions. "
-                r'Example of correct JSON escaping: {"regex":"\\s+"}. '
+                "Double regex backslashes when writing JSON. "
                 "Close the string once the pattern is complete.\n"
+                "Use Python re syntax, without enclosing slash delimiters. "
             )
 
         context = (

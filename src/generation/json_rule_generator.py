@@ -40,6 +40,11 @@ class JSONRuleGenerator(RuleGenerator):
         members = []
         for name, spec in fn.parameters.items():
             rule = self.TYPE_TO_RULE[spec["type"]]
+            # special case regex string
+            # defining a regex string type that way we ensure it
+            # doesnt allow repetative spacing to avoid loops and incorrect syntax
+            if spec["type"] == "string" and name == "regex":
+                rule = "regex_string"
             members.append(f'"\\"{name}\\"" WS ":" WS {rule}')
         body = ' WS "," WS '.join(members)
         log("generated all param rules")

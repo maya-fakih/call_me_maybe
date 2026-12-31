@@ -37,6 +37,10 @@ value   := object | array | string | number | boolean | null
 member  := string WS ":" WS value
 object  := "{" WS (member (WS "," WS member)*)? WS "}"
 array   := "[" WS (value (WS "," WS value)*)? WS "]"
+
+regex_escape := "\\" ("\"" | "\\" | "/" | "n" | "r" | "t" | unicode)
+regex_char   := regex_escape | (ANYCHAR - "\"" - "\\" - "\n" - "\r" - "\t" - "\b" - "\f")
+regex_string := "\"" regex_char* "\""
 params_fn_add_numbers := "{" WS "\"a\"" WS ":" WS float WS "," WS "\"b\"" WS ":" WS float WS "}"
 call_fn_add_numbers := "{" WS "\"name\"" WS ":" WS "\"fn_add_numbers\"" WS "," WS "\"parameters\"" WS ":" WS params_fn_add_numbers WS "}"
 params_fn_greet := "{" WS "\"name\"" WS ":" WS string WS "}"
