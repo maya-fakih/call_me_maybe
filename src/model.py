@@ -22,40 +22,51 @@ class Model:
         self.forced_char_count = 0
         self.prefix_tree: PrefixTree | None = None
 
-        self.system_prompt = """
-        You are a helpful AI model that should predict the best
-        function to answer a user prompt.
+        # self.system_prompt = """
+        # You are a helpful AI model that should predict the best
+        # function to answer a user prompt.
 
-        You should provide the function and its parameters in JSON
-        format, but not execute the function or provide its result.
+        # You should provide the function and its parameters in JSON
+        # format, but not execute the function or provide its result.
 
-        The expected output is a JSON object containing:
-        - name: the name of the function to use.
-        - parameters: the parameters to call the function with.
+        # The expected output is a JSON object containing:
+        # - name: the name of the function to use.
+        # - parameters: the parameters to call the function with.
 
-        Example 1:
-        User: What is the sum of 2 and 3?
-        Output:
-        {
-            "name": "fn_add_numbers",
-            "parameters": {"a": 2.0, "b": 3.0}
-        }
+        # Example 1:
+        # User: What is the sum of 2 and 3?
+        # Output:
+        # {
+        #     "name": "fn_add_numbers",
+        #     "parameters": {"a": 2.0, "b": 3.0}
+        # }
 
-        Example 2:
-        User: Reverse the string 'hello'
-        Output:
-        {
-            "name": "fn_reverse_string",
-            "parameters": {"s": "hello"}
-        }
+        # Example 2:
+        # User: Reverse the string 'hello'
+        # Output:
+        # {
+        #     "name": "fn_reverse_string",
+        #     "parameters": {"s": "hello"}
+        # }
 
-        Your main goal is to select the best-fit function for the
-        prompt while taking into consideration the expected parameter
-        types and the values provided in the prompt.
+        # Your main goal is to select the best-fit function for the
+        # prompt while taking into consideration the expected parameter
+        # types and the values provided in the prompt.
 
-        Only select functions from the available function definitions.
-        Return exactly one JSON object without additional text.
-        """
+        # Only select functions from the available function definitions.
+        # Return exactly one JSON object without additional text.
+        # """
+        self.selection_prompt = (
+            "Select the best function for the user's request. "
+            "Return a JSON object containing name and parameters. "
+            "Do not execute the function.\n"
+        )
+
+        self.parameter_prompt = (
+            "Extract the correct parameter values from the user's request "
+            "according to the selected function definition. "
+            "Respect parameter types. Return only the JSON object.\n"
+        )
 
     def _build_prefix_tree(self, vocab_size: int) -> None:
         """Build the prefix tree from the model vocabulary"""
@@ -83,22 +94,52 @@ class Model:
             log("we are done generated the whole json and dumped it")
             json.dump(results, out, indent=4, ensure_ascii=False)
 
-    def generate_response(self, prompt: str) -> dict[str, Any]:
-        """generate one grammar constrained function call"""
-        # here we know that my grammar literally starts with call as root for expansion
-        # that is why we sent it call it is project specific not a variable that works always
-        pda = PDA(self.rules, "call")
-        full_prompt=(
-            self.system_prompt
-            +"\nAvailable functions:\n"
-            +json.dumps(self.functions, indent=2)
-            +"\nUser:"
-            +prompt
-            +"\nOutput:\n"
+    def _selection_context(self, prompt: str) -> list[int]:
+        """Build the function selection context."""
+        functions = [
+            {
+                "name": fn["name"],
+                "description": fn["description"]
+            }
+            for fn in self.functions
+        ]
+
+        context = (
+            self.selection_prompt
+            + "\nAvailable functions:\n"
+            + json.dumps(functions, separators=(",", ":"))
+            + "\nUser: " + prompt
+            + "\nOutput:\n"
         )
 
-        input_ids = self.model.encode(full_prompt)[0].tolist()
+        return self.model.encode(context)[0].tolist()
+
+    def _parameter_context(
+        self,
+        prompt: str,
+        function: dict[str, Any]
+    ) -> list[int]:
+        """Build the argument extraction context."""
+        context = (
+            self.parameter_prompt
+            + "\nSelected function:\n"
+            + json.dumps(function, separators=(",", ":"))
+            + "\nUser: " + prompt
+            + "\nOutput:\n"
+        )
+
+        return self.model.encode(context)[0].tolist()
+
+    def generate_response(self, prompt: str) -> dict[str, Any]:
+        """Generate one grammar-constrained function call."""
+        pda = PDA(self.rules, "call")
+        input_ids = self._selection_context(prompt)
+
         generated_text = ""
+        generated_ids = []
+        selected_function = None
+
+        print(f"Selection context: {len(input_ids)} tokens")
 
         while not pda.is_complete():
             start = perf_counter()
@@ -109,24 +150,41 @@ class Model:
             masked_logits = self._mask_logits(logits, pda)
             masking_time = perf_counter() - start
 
-            print(
-                f"Inference: {inference_time:.3f}s | "
-                f"Masking: {masking_time:.3f}s",
-                flush=True
-            )
             token_id = self._select_token(masked_logits)
 
             if token_id is None:
                 token = pda.force_char()
-                self.forced_char_count +=1
-                input_ids.extend(self.model.encode(token)[0].tolist())
+                self.forced_char_count += 1
+                new_ids = self.model.encode(token)[0].tolist()
             else:
                 token = self.model.decode([token_id])
-                input_ids.append(token_id)
+                new_ids = [token_id]
 
             pda.stacks = pda._simulate_token(token)
             generated_text += token
+            generated_ids.extend(new_ids)
+            input_ids.extend(new_ids)
+
+            print(
+                f"Inference: {inference_time:.3f}s | "
+                f"Masking: {masking_time:.3f}s"
+            )
             log(f"generated token: {token!r}")
+
+            if selected_function is None:
+                selected_function = self._get_selected_function(
+                    generated_text
+                )
+
+                if selected_function is not None:
+                    input_ids = (
+                        self._parameter_context(prompt, selected_function)
+                        + generated_ids
+                    )
+
+                    print(f"Selected: {selected_function['name']}")
+                    print(f"New context: {len(input_ids)} tokens")
+
         return json.loads(generated_text)
 
     def _mask_logits(self, logits: list[float], pda: PDA) -> list[float]:
@@ -166,3 +224,22 @@ class Model:
         if masked_logits[token_id] == float("-inf"):
             return None
         return token_id
+
+    def _get_selected_function(
+        self, generated_text: str
+    ) -> dict[str, Any] | None:
+        """Retrieve the function definition once its name is generated."""
+        _, separator, remaining = generated_text.partition(":")
+
+        if not separator:
+            return None
+
+        try:
+            name, _ = json.JSONDecoder().raw_decode(remaining.lstrip())
+        except json.JSONDecodeError:
+            return None
+
+        return next(
+            (fn for fn in self.functions if fn["name"] == name),
+            None
+        )

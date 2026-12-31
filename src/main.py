@@ -53,7 +53,7 @@ def main() -> None:
         parser = Parser(grammar_path)
         rule_dict = parser.parse_grammar()
 
-        llm = Small_LLM_Model()
+        llm = Small_LLM_Model(device = 'cpu')
         caller = Model(llm, functions, rule_dict)
 
         Path(args.output).parent.mkdir(
