@@ -1,4 +1,4 @@
-DEBUG = True
+DEBUG = False
 
 def log(message: str) -> None:
     """"Printt debugging info"""
