@@ -120,8 +120,20 @@ class Model:
         function: dict[str, Any]
     ) -> list[int]:
         """Build the argument extraction context."""
+        instructions = self.parameter_prompt
+
+        if "regex" in function["parameters"]:
+            instructions += (
+                "Preserve the source string and replacement exactly. "
+                "Generate the simplest valid Python regex matching "
+                "the requested pattern. "
+                "Avoid unnecessary wildcards and repeated expressions. "
+                r'Example of correct JSON escaping: {"regex":"\\s+"}. '
+                "Close the string once the pattern is complete.\n"
+            )
+
         context = (
-            self.parameter_prompt
+            instructions
             + "\nSelected function:\n"
             + json.dumps(function, separators=(",", ":"))
             + "\nUser: " + prompt

@@ -37,3 +37,7 @@ value   := object | array | string | number | boolean | null
 member  := string WS ":" WS value
 object  := "{" WS (member (WS "," WS member)*)? WS "}"
 array   := "[" WS (value (WS "," WS value)*)? WS "]"
+
+regex_escape := "\\" ("\"" | "\\" | "/" | "n" | "r" | "t" | unicode)
+regex_char   := regex_escape | (ANYCHAR - "\"" - "\\" - "\n" - "\r" - "\t" - "\b" - "\f")
+regex_string := "\"" regex_char* "\""
