@@ -1,4 +1,5 @@
 import json
+import numpy as np
 
 from typing import Any
 from llm_sdk import Small_LLM_Model
@@ -21,41 +22,17 @@ class Model:
         self.rules = rules
         self.forced_char_count = 0
         self.prefix_tree: PrefixTree | None = None
+        # we are trying to compress pda states into bit wise representation
+        # of addmissable pda stacks masks ie the addmisibility masks
+        # where these stacks are cached
+        # frozenset is a locked set which makes it hashable
+        # all our keys point to values that are n dimentional arrays
+        # each numpy array holds a compressed admissibility mask\
+        # each array here is 1d and holds an int at each cell
+        # these ints represent each one 8 bits as this is the most convinient with numpy
+        # basically since 8 is the smallest mem register making this ensure the least padding
+        self.admissable_cache: dict[frozenset[str], np.ndarray] = {}
 
-        # self.system_prompt = """
-        # You are a helpful AI model that should predict the best
-        # function to answer a user prompt.
-
-        # You should provide the function and its parameters in JSON
-        # format, but not execute the function or provide its result.
-
-        # The expected output is a JSON object containing:
-        # - name: the name of the function to use.
-        # - parameters: the parameters to call the function with.
-
-        # Example 1:
-        # User: What is the sum of 2 and 3?
-        # Output:
-        # {
-        #     "name": "fn_add_numbers",
-        #     "parameters": {"a": 2.0, "b": 3.0}
-        # }
-
-        # Example 2:
-        # User: Reverse the string 'hello'
-        # Output:
-        # {
-        #     "name": "fn_reverse_string",
-        #     "parameters": {"s": "hello"}
-        # }
-
-        # Your main goal is to select the best-fit function for the
-        # prompt while taking into consideration the expected parameter
-        # types and the values provided in the prompt.
-
-        # Only select functions from the available function definitions.
-        # Return exactly one JSON object without additional text.
-        # """
         self.selection_prompt = (
             "Select the best function for the user's request. "
             "Return a JSON object containing name and parameters. "
@@ -208,13 +185,27 @@ class Model:
             self._build_prefix_tree(len(logits))
 
         assert self.prefix_tree is not None
-        masked_logits = [float("-inf")] * len(logits)
-        pending = [(self.prefix_tree.root, pda.stacks, None)]
+        resolved = pda._resolve(pda.stacks)
+        # we define our possible stacks as a string representation
+        key = frozenset(repr(stack) for stack in resolved)
+        # look for our exact stack state in our cache
+        packed = self.admissable_cache.get(key)
+        # if we find it we use this cache jackpot and
+        # dont bother searching the pda
+        if packed is not None:
+            mask = np.unpackbits(packed, count=len(logits))
+            return np.where(mask, logits, -np.inf).tolist()
 
+        # traverse my normal loop if we dont have that state
+        # and cache it for the future
+        mask = np.zeros(len(logits), dtype=bool)
+        pending = [(self.prefix_tree.root, pda.stacks, resolved)]
         while pending:
             node, stacks, resolved = pending.pop()
-            for token_id in node.token_ids:
-                masked_logits[token_id] = logits[token_id]
+            # instead of looping over possibilities and setting bools
+            # we now update the mask which is compressed
+            if node.token_ids:
+                mask[node.token_ids] = True
 
             if not node.children:
                 continue
@@ -227,7 +218,11 @@ class Model:
                 if successors:
                     next = resolved if successors == stacks else None
                     pending.append((child, successors, next))
-        return masked_logits
+
+        # compress and save addmisibility mask
+        self.admissable_cache[key] = np.packbits(mask)
+        # construct the masked logits and return them
+        return np.where(mask, logits, -np.inf).tolist()
 
     def _select_token(self, masked_logits: list[float]) -> int:
         """select the highest ranking addmissible token"""
