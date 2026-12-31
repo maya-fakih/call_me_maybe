@@ -66,6 +66,7 @@ class Model:
             "Extract the correct parameter values from the user's request "
             "according to the selected function definition. "
             "Respect parameter types. Return only the JSON object.\n"
+            "Preserve literal text, punctuation and embedded quotation marks."
         )
 
     def _build_prefix_tree(self, vocab_size: int) -> None:
